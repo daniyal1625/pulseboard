@@ -1,0 +1,28 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# local environment & secrets
+.env
+.env.*
+!.env.example
+
+# test & tooling artifacts
+/coverage/
+/tests/.tmp/
+/.tmp/
+/playwright-report/
+/test-results/
+*.tsbuildinfo
+
+# logs & OS files
+npm-debug.log*
+.DS_Store
+Thumbs.db
