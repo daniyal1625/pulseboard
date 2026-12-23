@@ -1,10 +1,12 @@
 # PulseBoard
 
-[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![CI](https://github.com/daniyal1625/pulseboard/actions/workflows/ci.yml/badge.svg)](https://github.com/daniyal1625/pulseboard/actions/workflows/ci.yml)
 
 **An event-ingest API and real-time product-analytics dashboard without the tracking baggage.**
 
 PulseBoard is a self-contained portfolio demo: POST anonymous product events to a write-only ingest API, then watch event volume, unique visitors, top events, property breakdowns and a live pulse update in a zoomable dashboard. No accounts, no cookies beyond one signed anonymous-workspace token, no IP or user-agent storage, and no PII fields by design.
+
+**Live demo:** <https://pulseboard-gold.vercel.app> · **Source:** <https://github.com/daniyal1625/pulseboard>
 
 ![PulseBoard dashboard with live pulse and seeded data](docs/screenshots/dashboard.png)
 
@@ -12,7 +14,7 @@ PulseBoard is a self-contained portfolio demo: POST anonymous product events to 
 | --- | --- | --- |
 | ![Event filter and device property filter applied](docs/screenshots/dashboard-filtered.png) | ![Chart zoomed into a custom window](docs/screenshots/dashboard-zoom.png) | ![Mobile layout](docs/screenshots/mobile.png) |
 
-> **Live demo:** not deployed yet. The primary deployment path is the Docker Compose self-host below; see [Deploying](#deploying) for notes on serverless/SSE hosts.
+> **Live demo:** <https://pulseboard-gold.vercel.app>. Each visitor gets a fresh anonymous workspace, so the first visit starts empty: click **Send test event** to watch KPIs and the live stream react, or run the seed generator locally (below) for a full month of traffic. The primary self-host path is the Docker Compose setup below; see [Deploying](#deploying) for the serverless notes.
 
 ---
 
@@ -103,6 +105,13 @@ Key source locations:
 
 - Node.js ≥ 22.12 (CI uses Node 22)
 - Docker Desktop/Engine (recommended path) **or** a PostgreSQL 14+ database
+
+### 0. Get the code
+
+```bash
+git clone https://github.com/daniyal1625/pulseboard.git
+cd pulseboard
+```
 
 ### 1. Configure environment
 
@@ -283,12 +292,25 @@ The UI was additionally verified end-to-end with Playwright against both the dev
 
 ### Serverless / platform hosts
 
-- **SSE duration limits** — many serverless platforms cap a long-lived response. PulseBoard degrades gracefully: the browser closes the failed stream, switches to 3-second polling of `/api/analytics`, and retries SSE periodically. Set the platform's max function duration as high as allowed if you want SSE to last longer; the UI pill shows whether it is on `Live · SSE` or `Polling · 3s`.
+The live demo is deployed on Vercel (Next.js serverless) with a Neon Postgres database provisioned through the Vercel Marketplace. The `DATABASE_URL` set by Neon is pooled and works with the app's `pg` pool unchanged.
+
+- **SSE duration limits** — many serverless platforms cap a long-lived response. PulseBoard degrades gracefully: the browser closes the failed stream, switches to 3-second polling of `/api/analytics`, and retries SSE periodically. On the live Vercel deployment the SSE stream works for real-time ticks and the pill shows whether it is on `Live · SSE` or `Polling · 3s`.
 - **Per-instance state** — the ingest token-bucket rate limiter and the SSE slot counter are in-memory per Node process. Run a single instance, or move those two small modules to a shared store (e.g. Redis/Postgres) before scaling horizontally. The Postgres pool is capped at 10 connections per instance.
-- **Migrations** — run `node scripts/migrate.mjs` (or `npm run db:migrate`) as a release step; serverless hosts don't use the container entrypoint.
+- **Migrations** — run `npm run db:migrate` (or `node scripts/migrate.mjs`) as a release step against the production `DATABASE_URL`; serverless hosts don't use the container entrypoint. Seed with `npm run db:seed` if you want an adopt link to a pre-populated demo workspace.
 - **HSTS** — set at the host/proxy, not in the app.
 
-Free-tier hosting is deliberately left to the end of the project; no provider credentials or deployment configs are committed to this repository.
+To deploy your own copy on Vercel:
+
+```bash
+vercel link            # or import https://github.com/daniyal1625/pulseboard in the Vercel dashboard
+vercel install neon    # provisions a Neon Postgres database and sets DATABASE_URL on the project
+# Set SESSION_SECRET (≥ 32 random chars), RETENTION_DAYS, and APP_URL=https://<your-domain> in Vercel,
+# then run migrations + optional seed against the production DATABASE_URL (e.g. from `.env.local`):
+DATABASE_URL_UNPOOLED="…" node scripts/migrate.mjs
+vercel --prod
+```
+
+No provider credentials or deployment configs are committed to this repository.
 
 ---
 
